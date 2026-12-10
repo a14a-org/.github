@@ -234,6 +234,15 @@
       "automerge": false
     },
     {
+      "description": "Node ceiling: the org runs Node 24. Node 26 is adopted repo by repo through a hand-made PR that moves CI, the production pin and @types/node together (pilot: robo-challenge, lemon-chat). Until the owner raises this ceiling, Renovate proposes no Node 25+ and no matching @types/node major. Raise to <27 when the pilot has passed.",
+      "matchDepNames": [
+        "node",
+        "library/node",
+        "@types/node"
+      ],
+      "allowedVersions": "<25"
+    },
+    {
       "description": "Own production apps without a Coolify health check: a merge that builds but crashes at runtime becomes an outage, so no unattended merges until health checks are enabled",
       "matchRepositories": [
         "a14a-org/albion-market-tool",
