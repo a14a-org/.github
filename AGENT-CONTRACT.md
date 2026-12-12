@@ -155,7 +155,12 @@ JSON that contains the deployed commit:
 { "commit": "<full 40-character sha>", "builtAt": "<iso time or null>" }
 ```
 
-The commit comes from the build, normally Coolify's `SOURCE_COMMIT`. A deploy
+The commit comes from Coolify's `SOURCE_COMMIT`. Read it at request time:
+on our Coolify the variable is set on the running container but does not reach
+the build (seen on 12 Dec 2026 with a Dockerfile build and with a Railpack
+static build). A site that is only static files has no request-time code; it
+reports `"unknown"` until the Coolify app is set to pass the commit to the
+build, which is an owner setting. A deploy
 is done when the endpoint reports the merged commit and the smoke paths pass:
 `contract_check.py --live --commit <sha>`. If the commit cannot be known the
 endpoint says `"unknown"`, and the checker reports that as an error.
