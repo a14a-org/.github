@@ -75,9 +75,15 @@ with a CI result:
 
 ```yaml
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 ```
+
+The group ends in the commit for default-branch runs on purpose. GitHub keeps
+only one waiting run per group, so with a group per branch a third quick merge
+replaces the second one's waiting run, even when `cancel-in-progress` is false.
+A repository whose CI needs fixed ports or other shared state on the runner
+may keep one group per branch and accept that; it says so under Known traps.
 
 ## 4. One runtime version
 
