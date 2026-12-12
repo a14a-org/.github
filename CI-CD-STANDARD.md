@@ -10,7 +10,8 @@ Every repo has a CI workflow at `.github/workflows/ci.yml` that:
 - declares a top-level `permissions:` block, starting from `contents: read`,
   and grants more only on the job that needs it;
 - sets `concurrency` so a new push to a pull request cancels the previous run
-  (`cancel-in-progress: true`); runs on the default branch are not cancelled;
+  (`cancel-in-progress: ${{ github.event_name == 'pull_request' }}`); runs on the
+  default branch are not cancelled;
 - sets `timeout-minutes` on every job;
 - installs from the lockfile and fails if it is out of date
   (`bun install --frozen-lockfile`, `npm ci`, `uv sync --locked`,
@@ -113,3 +114,9 @@ Lefthook runs lint and type check on commit and tests on push. Commit
 messages follow `type: lowercase description`, with an optional scope
 (`chore(deps): ...`, as Renovate writes), and types `feat`, `fix`, `chore`,
 `docs`, `refactor`, `test`, `style`, `perf`, `ci`, `build`.
+
+## Agent contract
+
+Repositories that agents work in also follow [AGENT-CONTRACT.md](AGENT-CONTRACT.md):
+`AGENTS.md`, one `verify` command, the `ci-ok` check, one runtime version, a
+deploy manifest and a version endpoint. `tools/contract_check.py` checks all of it.
