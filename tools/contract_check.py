@@ -165,8 +165,10 @@ def check_manifest(root, r):
         need(isinstance(a.get('branch'), str), p + 'branch is required')
         need(isinstance(a.get('serves_http'), bool), p + 'serves_http must be true or false')
         need(isinstance(a.get('production_urls'), list), p + 'production_urls must be a list')
-        if a.get('platform') == 'coolify':
+        if a.get('platform') == 'coolify' and not m.get('public_repo'):
             need(isinstance(a.get('coolify_uuid'), str) and a.get('coolify_uuid'), p + 'coolify_uuid is required for Coolify apps')
+        if m.get('public_repo'):
+            need('coolify_uuid' not in a, p + 'coolify_uuid must be left out in a public repository')
         if a.get('serves_http'):
             need(a.get('production_urls'), p + 'production_urls is empty although the app serves HTTP')
             h = a.get('health') or {}
