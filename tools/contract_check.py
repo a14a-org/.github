@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Check a repository checkout against the a14a agent contract (AGENT-CONTRACT.md).
 
-Usage: contract_check.py <repo-dir> [--live] [--commit <sha>] [--json]
+Usage: contract_check.py <repo-dir> [--live | --live-only] [--commit <sha>] [--json]
 
 Standard library only. Exit 0 when there are no errors, 1 when there are, 2 on bad usage.
 --live also requests the production URLs in .a14a/deploy.json: the version endpoint and
 every smoke path. With --commit the version endpoint must report exactly that commit.
+--live-only checks nothing but the manifest and the live site; <repo-dir> then only needs .a14a/deploy.json.
 """
 import json, os, re, sys, urllib.request, urllib.error
 
@@ -245,7 +246,9 @@ def main(argv):
     commit = argv[argv.index('--commit') + 1] if '--commit' in argv else None
     if commit and commit in args: args.remove(commit)
     r = Report()
-    check_agents(root, r); check_verify(root, r); check_ci(root, r); check_pins(root, r)
+    if '--live-only' in argv: live = True      # only the manifest and the live site (used right after a deploy)
+    else:
+        check_agents(root, r); check_verify(root, r); check_ci(root, r); check_pins(root, r)
     m = check_manifest(root, r)
     if live and m: check_live(m, r, commit)
     elif live: r.err('live', 'live check skipped: no valid manifest')

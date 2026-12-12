@@ -10,6 +10,7 @@ Check a checkout with:
 python3 tools/contract_check.py <repo-dir>            # files only
 python3 tools/contract_check.py <repo-dir> --live     # also the production site
 python3 tools/contract_check.py <repo-dir> --live --commit <sha>   # after a deploy
+python3 tools/contract_check.py <dir> --live-only --commit <sha>    # only manifest + live site
 ```
 
 The checker uses the Python standard library only. Exit 0 means no errors.
