@@ -136,6 +136,8 @@ Machine-readable facts about the deploy. Schema `a14a-deploy-manifest/1`:
   path is listed with its 301/302/307.
 - Extra keys (`note`, `redirects`, `previews`, …) are allowed.
 - No secrets, tokens or private hostnames. This file is read by tools.
+- A public repository sets `"public_repo": true` and leaves `coolify_uuid` out;
+  tools that need the identifier look it up by app name.
 
 ## 6. Version endpoint
 
