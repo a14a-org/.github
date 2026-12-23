@@ -48,7 +48,7 @@ the same step.
 ```yaml
   ci-ok:
     if: always()
-    needs: [build, test]
+    needs: [build, test, security]
     runs-on: [self-hosted, Linux, X64, default]
     timeout-minutes: 5
     steps:
