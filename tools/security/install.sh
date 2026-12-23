@@ -28,8 +28,9 @@ get osv-scanner "$OSV_SHA" "$gh/google/osv-scanner/releases/download/$OSV/osv-sc
 get zizmor.tgz "$ZIZMOR_SHA" "$gh/zizmorcore/zizmor/releases/download/$ZIZMOR/zizmor-x86_64-unknown-linux-gnu.tar.gz" & p3=$!
 get hadolint "$HADOLINT_SHA" "$gh/hadolint/hadolint/releases/download/$HADOLINT/hadolint-linux-x86_64" & p4=$!
 # --target keeps the packages out of the runner's own Python
+# --no-deps: the list is complete, and uv.toml replaces one version that Semgrep pins
 python3 -m pip install -q --disable-pip-version-check --no-warn-script-location --only-binary :all: \
-  --require-hashes --target "$dir/semgrep" -r "$here/semgrep-requirements.txt" & p5=$!
+  --require-hashes --no-deps --target "$dir/semgrep" -r "$here/semgrep-requirements.txt" & p5=$!
 for p in $p1 $p2 $p3 $p4 $p5; do wait "$p"; done
 
 tar -xzf "$dir/dl/gitleaks.tgz" -C "$dir/bin" gitleaks

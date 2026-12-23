@@ -1,0 +1,3 @@
+# Read by `uv pip compile`. Semgrep pins mcp 1.29.0, which has GHSA-84m7-p3x7-pcfv and GHSA-qx49-fqc8-xw99.
+# Remove this once Semgrep itself asks for 1.30.0 or newer.
+override-dependencies = ["mcp==1.30.0"]
