@@ -120,6 +120,24 @@ def check_ci(root, r):
             r.warn('ci', 'job %s has no timeout-minutes' % name)
 
 
+SHARED = 'a14a-org/.github/.github/workflows/'
+
+
+def check_security(root, r):
+    """The shared security workflows (CI-CD-STANDARD.md, section 10). Missing is a warning while they roll out;
+    a call that is not pinned, or that ci-ok would not see, is an error."""
+    wf_dir = os.path.join(root, '.github', 'workflows')
+    files = {n: read(os.path.join(wf_dir, n)) or '' for n in sorted(os.listdir(wf_dir))} if os.path.isdir(wf_dir) else {}
+    for wf, home in (('security.yml', 'ci.yml'), ('security-review.yml', None)):
+        calls = [(n, m.group(1)) for n, t in files.items()
+                 for m in re.finditer(r'^\s+uses:\s*[\'"]?(?:%s|\./\.github/workflows/)%s(\S*)' % (re.escape(SHARED), re.escape(wf)), t, re.M)]
+        if not calls: r.warn('security', 'no workflow calls the shared %s' % wf); continue
+        loose = [n for n, ref in calls if ref.strip('\'"') and not re.match(r'^@[0-9a-f]{40}$', ref.strip('\'"'))]
+        if loose: r.err('security', '%s calls the shared %s without a full commit SHA' % (', '.join(loose), wf))
+        elif home and not any(n in (home, 'ci.yaml') for n, _ in calls): r.err('security', 'the shared %s must be a job in ci.yml, so that ci-ok waits for it' % wf)
+        else: r.ok('security', 'calls the shared ' + wf)
+
+
 PIN_SOURCES = [
     ('.nvmrc', r'^v?(\d+\.\d+\.\d+)\s*$'), ('.node-version', r'^v?(\d+\.\d+\.\d+)\s*$'),
     ('railpack.json', r'"node"\s*:\s*"(\d+\.\d+\.\d+)"'), ('nixpacks.toml', r'NODE_VERSION\s*=\s*"?(\d+\.\d+\.\d+)'),
@@ -248,7 +266,7 @@ def main(argv):
     r = Report()
     if '--live-only' in argv: live = True      # only the manifest and the live site (used right after a deploy)
     else:
-        check_agents(root, r); check_verify(root, r); check_ci(root, r); check_pins(root, r)
+        check_agents(root, r); check_verify(root, r); check_ci(root, r); check_security(root, r); check_pins(root, r)
     m = check_manifest(root, r)
     if live and m: check_live(m, r, commit)
     elif live: r.err('live', 'live check skipped: no valid manifest')

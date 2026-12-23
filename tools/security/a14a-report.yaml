@@ -1,0 +1,18 @@
+# Own Semgrep rules that are only reported: often right, too often harmless to block on.
+rules:
+  - id: a14a-sql-raw-interpolated
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: A value is put into raw SQL text. Use the sql`` tag or bound parameters.
+    metadata: { cwe: ["CWE-89: SQL Injection"] }
+    patterns:
+      - pattern-either:
+          - pattern: sql.raw($Q)
+          - pattern: $DB.unsafe($Q, ...)
+          - pattern: $DB.$queryRawUnsafe($Q, ...)
+          - pattern: $DB.$executeRawUnsafe($Q, ...)
+      - metavariable-pattern:
+          metavariable: $Q
+          pattern-either:
+            - pattern: "`...${$V}...`"
+            - pattern: $A + $B

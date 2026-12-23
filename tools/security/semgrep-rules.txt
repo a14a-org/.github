@@ -1,0 +1,50 @@
+# Rules taken from semgrep/semgrep-rules at the commit pinned in security.yml.
+# block  = a new hit fails the pull request; report = listed in the summary only.
+# The upstream licence does not allow republishing the rules, so they are fetched, not copied.
+
+# A03 injection
+block  javascript/lang/security/audit/code-string-concat.yaml
+block  javascript/lang/security/audit/sqli/node-mysql-sqli.yaml
+block  javascript/lang/security/audit/sqli/node-postgres-sqli.yaml
+block  javascript/express/security/express-vm-injection.yaml
+block  python/lang/security/dangerous-system-call.yaml
+block  python/lang/security/dangerous-subprocess-use.yaml
+block  python/sqlalchemy/security/sqlalchemy-sql-injection.yaml
+block  go/lang/security/injection/tainted-sql-string.yaml
+report javascript/lang/security/detect-child-process.yaml
+report javascript/lang/security/detect-eval-with-expression.yaml
+report javascript/express/security/injection/raw-html-format.yaml
+report typescript/react/security/audit/react-dangerouslysetinnerhtml.yaml
+report typescript/react/security/audit/react-unsanitized-property.yaml
+report python/lang/security/audit/subprocess-shell-true.yaml
+report go/lang/security/audit/dangerous-exec-cmd.yaml
+
+# A01 access control, A10 server-side requests
+report javascript/browser/security/wildcard-postmessage-configuration.yaml
+report javascript/express/security/audit/express-open-redirect.yaml
+report javascript/express/security/audit/express-path-join-resolve-traversal.yaml
+report javascript/express/security/audit/express-ssrf.yaml
+report go/lang/security/injection/open-redirect.yaml
+
+# A02 cryptography and transport
+block  problem-based-packs/insecure-transport/js-node/bypass-tls-verification.yaml
+block  javascript/node-crypto/security/create-de-cipher-no-iv.yaml
+block  python/lang/security/audit/network/disabled-cert-validation.yaml
+report javascript/node-crypto/security/gcm-no-tag-length.yaml
+report javascript/lang/security/audit/md5-used-as-password.yaml
+
+# A05 configuration
+block  yaml/docker-compose/security/privileged-service.yaml
+block  yaml/docker-compose/security/exposing-docker-socket-volume.yaml
+report dockerfile/security/missing-user.yaml
+report generic/nginx/security/alias-path-traversal.yaml
+report generic/nginx/security/header-injection.yaml
+
+# A07 authentication
+block  javascript/jsonwebtoken/security/jwt-hardcode.yaml
+block  javascript/jose/security/jwt-hardcode.yaml
+block  python/jwt/security/jwt-none-alg.yaml
+block  python/jwt/security/unverified-jwt-decode.yaml
+
+# A08 deserialisation
+block  python/lang/security/deserialization/avoid-pyyaml-load.yaml

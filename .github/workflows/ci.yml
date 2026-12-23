@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: semgrep/semgrep-rules
+          ref: bcee624f7732fd29d7fea9a3256a4aa9d3a9bbe3
+          path: semgrep-rules
+          persist-credentials: false
+      - name: Install the scanners
+        run: tools/security/install.sh "$RUNNER_TEMP/security-tools"
+      - name: Test the security scripts, with the real scanners
+        env:
+          SEMGREP_RULES: ${{ github.workspace }}/semgrep-rules
+          REQUIRE_SCANNERS: "1"
+        run: |
+          export PATH="$RUNNER_TEMP/security-tools/bin:$PATH"
+          python3 -m unittest discover -s tools/security -v
+
+  security:
+    uses: ./.github/workflows/security.yml
+
+  ci-ok:
+    if: always()
+    needs: [test, security]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every needed job to be success or skipped
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "needed job results: $RESULTS"
+          test -n "$RESULTS"
+          for result in $RESULTS; do
+            case "$result" in
+              success|skipped) ;;
+              *) echo "::error::a needed job ended as $result"; exit 1 ;;
+            esac
+          done
