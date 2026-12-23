@@ -1,0 +1,105 @@
+# Own Semgrep rules for the libraries our apps use and the public rules miss.
+# A new hit fails the pull request.
+rules:
+  # Names of tables and columns cannot be bound, so only the place where a value belongs counts:
+  # after a comparison, LIKE, IN (, VALUES (, LIMIT, or inside quotes. A CONSTANT_NAME is allowed.
+  - id: a14a-sql-raw-value
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: A value is put into raw SQL text. Use the sql`` tag or bound parameters.
+    metadata: { cwe: ["CWE-89: SQL Injection"] }
+    paths: { exclude: ["*.test.*", "*.spec.*"] }
+    patterns:
+      - pattern-either:
+          - pattern: sql.raw($Q)
+          - pattern: $DB.unsafe($Q, ...)
+          - pattern: $DB.$queryRawUnsafe($Q, ...)
+          - pattern: $DB.$executeRawUnsafe($Q, ...)
+      - metavariable-regex:
+          metavariable: $Q
+          regex: (?s).*(([=<>]|\b[Ll][Ii][Kk][Ee]|\b[Ii][Nn]\s*\(|\b[Vv][Aa][Ll][Uu][Ee][Ss]\s*\(|\b[Ll][Ii][Mm][Ii][Tt]|\b[Oo][Ff][Ff][Ss][Ee][Tt])\s*'?%?|')(\$\{(?![A-Z0-9_]+(\W|$))|["`]\s*\+\s*(?![A-Z0-9_]+\b))
+  - id: a14a-sql-raw-from-request
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Text from a request reaches raw SQL. Use the sql`` tag or bound parameters.
+    metadata: { cwe: ["CWE-89: SQL Injection"] }
+    mode: taint
+    pattern-sources:
+      - pattern-either:
+          - pattern: $C.req.query(...)
+          - pattern: $C.req.param(...)
+          - pattern: await $C.req.json(...)
+          - pattern: $R.nextUrl.searchParams
+          - pattern: new URL($R.url).searchParams
+          - pattern: await $R.json()
+          - pattern: await $R.formData()
+    pattern-sanitizers:
+      - pattern: Number(...)
+      - pattern: parseInt(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: sql.raw($Q)
+              - pattern: $DB.unsafe($Q, ...)
+              - pattern: $DB.$queryRawUnsafe($Q, ...)
+              - pattern: $DB.$executeRawUnsafe($Q, ...)
+          - focus-metavariable: $Q
+  - id: a14a-shell-interpolated
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: A value is put into a shell command. Use execFile or spawn with an argument list.
+    metadata: { cwe: ["CWE-78: OS Command Injection"] }
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              import {..., exec, ...} from "$MOD"
+              ...
+          - pattern-inside: |
+              import {..., execSync, ...} from "$MOD"
+              ...
+          - pattern-inside: |
+              import $CP from "$MOD"
+              ...
+          - pattern-inside: |
+              import * as $CP from "$MOD"
+              ...
+          - pattern-inside: |
+              $CP = require("$MOD")
+              ...
+          - pattern-inside: |
+              const {..., execSync, ...} = require("$MOD")
+              ...
+          - pattern-inside: |
+              const {..., exec, ...} = require("$MOD")
+              ...
+      - metavariable-regex: { metavariable: $MOD, regex: "^(node:)?child_process$" }
+      - pattern-either:
+          - pattern: exec($Q, ...)
+          - pattern: execSync($Q, ...)
+          - pattern: $CP.exec($Q, ...)
+          - pattern: $CP.execSync($Q, ...)
+      - metavariable-pattern:
+          metavariable: $Q
+          pattern-either:
+            - pattern: "`...${$V}...`"
+            - pattern: $A + $B
+  - id: a14a-secret-in-public-env
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: A variable with this prefix is built into the browser bundle, so its value is public.
+    metadata: { cwe: ["CWE-200: Exposure of Sensitive Information"] }
+    patterns:
+      - pattern-either:
+          - pattern: process.env.$NAME
+          - pattern: import.meta.env.$NAME
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: ^(NEXT_PUBLIC|VITE|EXPO_PUBLIC)_.*(SECRET|PASSWORD|PRIVATE_KEY|SERVICE_ROLE)
+  - id: a14a-jwt-none
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: The "none" algorithm accepts tokens that nobody signed.
+    metadata: { cwe: ["CWE-347: Improper Verification of Cryptographic Signature"] }
+    pattern-either:
+      - pattern: "$JWT.verify($T, $K, {..., algorithms: [..., 'none', ...], ...}, ...)"
+      - pattern: "jwtVerify($T, $K, {..., algorithms: [..., 'none', ...], ...}, ...)"

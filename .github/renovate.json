@@ -2,5 +2,40 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "github>a14a-org/.github"
+  ],
+  "pip-compile": {
+    "managerFilePatterns": [
+      "/(^|/)semgrep-requirements\\.txt$/"
+    ]
+  },
+  "pip_requirements": {
+    "enabled": false
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Scanner binaries: version and checksum move together",
+      "managerFilePatterns": [
+        "/^tools/security/install\\.sh$/"
+      ],
+      "matchStrings": [
+        "# renovate: depName=(?<depName>\\S+)\\n\\w+=(?<currentValue>\\S+) \\w+_SHA=(?<currentDigest>[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "github-release-attachments"
+    },
+    {
+      "customType": "regex",
+      "description": "Semgrep rules commit",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/.+\\.yml$/"
+      ],
+      "matchStrings": [
+        "repository: semgrep/semgrep-rules\\s+ref: (?<currentDigest>[a-f0-9]{40})"
+      ],
+      "depNameTemplate": "semgrep/semgrep-rules",
+      "packageNameTemplate": "https://github.com/semgrep/semgrep-rules",
+      "currentValueTemplate": "develop",
+      "datasourceTemplate": "git-refs"
+    }
   ]
 }

@@ -1,0 +1,47 @@
+name: Security review
+
+# Shared workflow. Fails a pull request that touches sensitive files until its description
+# holds a filled-in security review. The caller runs on `edited` too, so saving the
+# description runs the check again. See CI-CD-STANDARD.md, "Security checks".
+
+on:
+  # this repository's own pull requests
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  workflow_call:
+    inputs:
+      extra-paths:
+        description: Regular expression for more sensitive paths in this repository
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ${{ fromJSON(github.event.repository.private && '["self-hosted","Linux","X64","default"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 5
+    steps:
+      - name: Check out the repository with its history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: repo
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check out the script that belongs to this workflow version
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: a14a-org/.github
+          ref: ${{ job.workflow_sha }}
+          path: standard
+          sparse-checkout: tools/security
+          persist-credentials: false
+
+      - name: Require a security review for sensitive changes
+        working-directory: repo
+        env:
+          # in this repository the scripts and the Renovate preset are sensitive as well
+          EXTRA_PATHS: ${{ inputs.extra-paths || (github.repository == 'a14a-org/.github' && '^(tools/|default\.json$|config\.js$)') || '' }}
+        run: python3 ../standard/tools/security/review_gate.py --extra "$EXTRA_PATHS"

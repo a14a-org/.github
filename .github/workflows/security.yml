@@ -1,0 +1,56 @@
+name: Security scan
+
+# Shared workflow. A repository adds it as a job in its ci.yml, so that ci-ok waits for it:
+#
+#   security:
+#     uses: a14a-org/.github/.github/workflows/security.yml@<commit sha> # develop
+#
+# What blocks and what is only reported: CI-CD-STANDARD.md, "Security checks".
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    # private repositories use our own runners, public ones GitHub's (CI-CD-STANDARD.md, section 3)
+    runs-on: ${{ fromJSON(github.event.repository.private && '["self-hosted","Linux","X64","default"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository with its history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: repo
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check out the scan script that belongs to this workflow version
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: a14a-org/.github
+          ref: ${{ job.workflow_sha }}
+          path: standard
+          sparse-checkout: tools/security
+          persist-credentials: false
+
+      - name: Check out the Semgrep rules at a fixed commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: semgrep/semgrep-rules
+          ref: bcee624f7732fd29d7fea9a3256a4aa9d3a9bbe3
+          path: semgrep-rules
+          persist-credentials: false
+
+      - name: Install the scanners (fixed versions and checksums)
+        run: standard/tools/security/install.sh "$RUNNER_TEMP/security-tools"
+
+      - name: Scan
+        run: |
+          export PATH="$RUNNER_TEMP/security-tools/bin:$PATH"
+          python3 standard/tools/security/scan.py --repo repo --rules semgrep-rules
+
+      - name: Remove the scanners
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/security-tools"
